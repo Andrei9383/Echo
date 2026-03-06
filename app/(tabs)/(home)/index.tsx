@@ -1,161 +1,184 @@
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Icon } from "@/components/ui/icon";
-import { Link } from "@/components/ui/link";
 import { Text } from "@/components/ui/text";
 import { View } from "@/components/ui/view";
 import { useColor } from "@/hooks/useColor";
-import {
-  AlignLeft,
-  BadgePlus,
-  SeparatorHorizontal,
-  Terminal,
-} from "lucide-react-native";
-import { useDb } from "@/db/provider";
-import { activities, type Activity } from "@/db/schema";
+import { useEffect, useMemo, useState } from "react";
 import { ScrollView } from "@/components/ui/scroll-view";
-import { useEffect, useState } from "react";
-import { useLiveQuery } from "drizzle-orm/expo-sqlite";
-import { BORDER_RADIUS } from "@/theme/globals";
 import { activityCategories } from "@/constants/activities";
-import { and, gte, lt } from "drizzle-orm";
 import { StreakCounter } from "@/components/ui/streak";
-import { getActivitiesByDay, getCountByDay, getStreak } from "@/activities/activities";
-import { uuid } from "drizzle-orm/pg-core";
-import * as crypto from "expo-crypto";
-import { TimeSlot } from "@/components/time-slot";
+import {
+  getActivitiesByDay,
+  getActivityAtDate,
+  getCountByDay,
+  getStreak,
+} from "@/activities/activities";
 import { Separator } from "@/components/ui/separator";
-import * as Notifications from 'expo-notifications';
 import { StreakData } from "@/activities/activities";
 import { ProgressBar } from "@/components/ui/progress";
+import { CurrentActivityCard } from "@/components/current-activity-card";
+import { DailyStats, type CategoryStat } from "@/components/daily-stats";
+import { ActivityTimeline } from "@/components/activity-timeline";
+import { GreetingHeader } from "@/components/greeting-header";
+import { type Activity } from "@/db/schema";
+import { useRouter } from "expo-router";
+import { SPACING_LG, SPACING_MD, CORNERS } from "@/theme/globals";
+import Animated, { FadeInDown } from "react-native-reanimated";
 
-function uuidv4() {
-  return "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) =>
-    (
-      +c ^
-      (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (+c / 4)))
-    ).toString(16),
-  );
-}
-const getTimeIntervalFromTimestamp = (timestamp: string) => {
-  const activityDate = new Date(timestamp);
-
-  const hours = activityDate.getHours();
-  const minutes = activityDate.getMinutes();
-
-  if (minutes < 30) {
-    return `${hours}:00 - ${hours}:30`;
-  }
-  return `${hours}:30 - ${hours + 1}:00`;
-};
 export default function HomeScreen() {
-  const db = useDb();
   const bg = useColor("background");
+  const cardColor = useColor("card");
+  const borderColor = useColor("border");
+  const router = useRouter();
+
   const [streakData, setStreakData] = useState<StreakData[]>(
     getStreak(new Date())
-  )
+  );
 
   const [progress, setProgress] = useState(0);
 
   const [activityList, setActivityList] = useState<Activity[]>(
-    getActivitiesByDay(new Date()),
+    getActivitiesByDay(new Date())
   );
 
-  function testNotification() {
-    console.log("in test notification");
-    Notifications.setNotificationHandler({
-      handleNotification: async () => ({
-        shouldPlaySound: true,
-        shouldSetBadge: true,
-        shouldShowBanner: true,
-        shouldShowList: true,
-      }),
+  const [currentActivity, setCurrentActivity] = useState<Activity | null>(null);
+
+  // Compute category stats for the DailyStats chips
+  const stats: CategoryStat[] = useMemo(() => {
+    const counts = new Map<string, number>();
+    activityList.forEach((activity) => {
+      if (!activity.name) return;
+      const category = activityCategories.find((cat) =>
+        cat.sub_activities.includes(activity.name!)
+      );
+      if (category) {
+        counts.set(category.id, (counts.get(category.id) || 0) + 1);
+      }
     });
 
-    Notifications.scheduleNotificationAsync({
-      content: {
-        title: "testing title",
-        body: "testing body"
-      },
-      trigger: null
-    })
-  }
+    return Array.from(counts.entries())
+      .map(([id, count]) => {
+        const category = activityCategories.find((cat) => cat.id === id)!;
+        return {
+          id: category.id,
+          name: category.name,
+          emoji: category.emoji,
+          color: category.color,
+          count,
+        };
+      })
+      .sort((a, b) => b.count - a.count);
+  }, [activityList]);
+
+  useEffect(() => {
+    const activity = getActivityAtDate(new Date())[0];
+    setCurrentActivity(activity);
+  }, []);
 
   useEffect(() => {
     const count = getCountByDay(new Date());
-
     setProgress(count / 48);
-  }, [])
-
-
-  // useEffect(() => {
-  //   const interval = setInterval(() => {
-  //     setActivityList(getActivitiesByDay(new Date()));
-  //   }, 1000);
-  //   return () => clearInterval(interval);
-  // }, [activityList]);
+  }, []);
 
   return (
-    <>
-      <View style={{ marginTop: 100, flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-        <Text variant="display" style={{ marginLeft: 24 }}>today</Text>
-        <StreakCounter streakData={streakData} style={{ marginTop: 30 }} />
-      </View>
-      <View style={{
-        padding: 24,
-        marginTop: 0,
-        paddingTop: 0,
-      }}>
-        <ProgressBar progress={progress} showLabel label="Daily Goal" />
-      </View>
-      <Button onPress={() => getStreak(new Date())}>Get Streak</Button>
-      <Button onPress={() => getCountByDay(new Date())}>Get count</Button>
-      <ScrollView
-        style={{ flex: 1, backgroundColor: bg }}
-        contentContainerStyle={{
-          padding: 24,
-          paddingBottom: 120,
-          gap: 32,
+    <ScrollView
+      style={{ flex: 1, backgroundColor: bg }}
+      contentContainerStyle={{
+        paddingBottom: 120,
+      }}
+      contentInsetAdjustmentBehavior="automatic"
+      showsVerticalScrollIndicator={false}
+    >
+      {/* ─── Greeting with Mascot ──────────────────────────── */}
+      <GreetingHeader style={{ marginTop: 70 }} />
+
+      {/* ─── Streak + Progress Row ─────────────────────────── */}
+      <Animated.View
+        entering={FadeInDown.delay(200).duration(400).springify()}
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          paddingHorizontal: SPACING_LG,
+          marginTop: 16,
         }}
-        contentInsetAdjustmentBehavior="automatic"
       >
-        <Link asChild href="/sheet">
-          <Button variant="default" onPress={() => setActivityList(getActivitiesByDay(new Date()))}>Add activity</Button>
-        </Link>
-        <Button onPress={() => setActivityList(getActivitiesByDay(new Date()))}>Refresh activity list</Button>
-        <Button onPress={() => getActivitiesByDay(new Date())}>
-          getActivitiesByDay
-        </Button>
-        <Button onPress={() => testNotification()}>Send test notification</Button>
-        <Separator />
-        <View>
-          <Text variant="label" style={{ marginBottom: 12 }}>TODAY</Text>
-          <ScrollView>
-            {activityList.map((activity) => {
-              const color = activityCategories.find((cat) => cat.sub_activities.find((sub) => sub === activity.name))?.color;
-              const emoji = activityCategories.find((cat) => cat.sub_activities.find((sub) => sub === activity.name))?.emoji;
-              return (
-                <TimeSlot
-                  key={uuidv4()}
-                  timeLabel={getTimeIntervalFromTimestamp(activity.timestamp || "")}
-                  activity={activity.name || ""}
-                  categoryColor={color}
-                  categoryEmoji={emoji}
-                  isCurrent={false}
-                  isEmpty={false}
-                />
-              );
-            })}
-          </ScrollView>
+        <ProgressBar
+          progress={progress}
+          showLabel
+          label="Daily Goal"
+          style={{ flex: 1, marginRight: 16 }}
+        />
+        <StreakCounter streakData={streakData} style={{ padding: 0 }} />
+      </Animated.View>
+
+      {/* ─── Current Activity Card ─────────────────────────── */}
+      <Animated.View
+        entering={FadeInDown.delay(350).duration(400).springify()}
+        style={{
+          paddingHorizontal: SPACING_LG,
+          marginTop: 20,
+        }}
+      >
+        <CurrentActivityCard
+          activityName={currentActivity?.name}
+          categoryColor={
+            activityCategories.find((cat) =>
+              cat.sub_activities.find(
+                (sub) => sub === currentActivity?.name
+              )
+            )?.color || "#ffffff"
+          }
+          categoryEmoji={
+            activityCategories.find((cat) =>
+              cat.sub_activities.find(
+                (sub) => sub === currentActivity?.name
+              )
+            )?.emoji || ""
+          }
+          onLogPress={() => router.push("/sheet")}
+        />
+      </Animated.View>
+
+      {/* ─── Daily Stats Chips ─────────────────────────────── */}
+      {stats.length > 0 && (
+        <Animated.View
+          entering={FadeInDown.delay(500).duration(400).springify()}
+          style={{ marginTop: 24 }}
+        >
+          <DailyStats stats={stats} />
+        </Animated.View>
+      )}
+
+      {/* ─── Activity Timeline ─────────────────────────────── */}
+      <Animated.View
+        entering={FadeInDown.delay(600).duration(400).springify()}
+        style={{ marginTop: 28, paddingHorizontal: SPACING_LG }}
+      >
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            marginBottom: 16,
+          }}
+        >
+          <Text
+            variant="label"
+            style={{ letterSpacing: 1 }}
+          >
+            TODAY'S ACTIVITY
+          </Text>
+          <Text
+            style={{
+              fontSize: 12,
+              color: borderColor,
+            }}
+          >
+            {activityList.filter((a) => a.name && a.name.length > 0).length} logged
+          </Text>
         </View>
-      </ScrollView>
-    </>
+
+        <ActivityTimeline activities={activityList} />
+      </Animated.View>
+    </ScrollView>
   );
 }
