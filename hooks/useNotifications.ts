@@ -1,112 +1,52 @@
 import { useEffect } from 'react';
 import * as Notifications from 'expo-notifications';
 
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldPlaySound: true,
+    shouldSetBadge: true,
+    shouldShowBanner: true,
+    shouldShowList: true,
+  }),
+});
+
+export async function scheduleActivityNotifications(pauseMinutes = 0, intervalMinutes = 30) {
+  const { status } = await Notifications.requestPermissionsAsync();
+  if (status !== 'granted') return;
+
+  await Notifications.cancelAllScheduledNotificationsAsync();
+
+  const now = Date.now();
+  const pauseMs = pauseMinutes * 60 * 1000;
+
+  for (let i = 1; i <= 60; i++) {
+    const triggerDate = new Date(now + pauseMs + i * intervalMinutes * 60 * 1000);
+
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: "Time to check in!",
+        body: "What have you been up to recently?",
+        sound: true,
+      },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: triggerDate
+      },
+    });
+  }
+}
+
 const useDailyNotification = () => {
   useEffect(() => {
-    const setupNotifications = async () => {
-      try {
-        // 1. Request permissions
-        const { status } = await Notifications.requestPermissionsAsync({
-          ios: {
-            allowAlert: true,
-            allowBadge: true,
-            allowSound: true,
-          },
-        });
-
-        if (status !== 'granted') {
-          console.warn('Notification permissions not granted');
-          return;
-        }
-
-        // 2. Cancel any existing notifications to avoid duplicates
-        // await Notifications.cancelAllScheduledNotificationsAsync();
-
-        // 3. Set up the notification category (with the Snooze action)
-        // await Notifications.setNotificationCategoryAsync('DAILY_REMINDER', [
-        //   {
-        //     identifier: 'SNOOZE_ACTION',
-        //     buttonTitle: 'Snooze 2 hours',
-        //     options: {
-        //       isDestructive: false,
-        //       isAuthenticationRequired: false,
-        //     },
-        //   },
-        // ]);
-        //
-        // // 4. Schedule the new daily notification
-        // await scheduleNotification();
-        // console.log('Daily notification scheduled successfully for 18:00');
-        //
-        // // 5. Set up notification response listener
-        // const subscription = Notifications.addNotificationResponseReceivedListener(
-        //   handleNotificationResponse
-        // );
-        //
-        // // Cleanup the listener when unmounting
-        // return () => {
-        //   subscription.remove();
-        // };
-      } catch (error) {
-        console.error('Error setting up notifications:', error);
+    const requestPermissions = async () => {
+      const { status } = await Notifications.requestPermissionsAsync();
+      if (status !== 'granted') {
+        console.warn('Notification permissions not granted');
       }
     };
 
-    setupNotifications();
+    requestPermissions();
   }, []);
-
-  // const handleNotificationResponse = async (response) => {
-  //   const { actionIdentifier } = response;
-  //
-  //   if (actionIdentifier === 'SNOOZE_ACTION') {
-  //     await scheduleSnoozeNotification();
-  //   }
-  // };
-  //
-  // const scheduleNotification = async () => {
-  //   try {
-  //     await Notifications.scheduleNotificationAsync({
-  //       content: {
-  //         title: 'Title',
-  //         body: 'Body.',
-  //         sound: true,
-  //         categoryIdentifier: 'DAILY_REMINDER',
-  //       },
-  //       trigger: {
-  //         hour: 18,
-  //         minute: 0,
-  //         repeats: true,
-  //       },
-  //     });
-  //   } catch (error) {
-  //     console.error('Error scheduling notification:', error);
-  //     throw error;
-  //   }
-  // };
-  //
-  // const scheduleSnoozeNotification = async () => {
-  //   try {
-  //     // Schedule a one-time notification for 2 hours from now
-  //     const snoozeTime = new Date();
-  //     snoozeTime.setHours(snoozeTime.getHours() + 2);
-  //
-  //     await Notifications.scheduleNotificationAsync({
-  //       content: {
-  //         title: 'Title (Snoozed)',
-  //         body: 'Body.',
-  //         sound: true,
-  //         categoryIdentifier: 'DAILY_REMINDER',
-  //       },
-  //       trigger: {
-  //         date: snoozeTime,
-  //       },
-  //     });
-  //
-  //     console.log('Snooze notification scheduled for 2 hours from now');
-  //   } catch (error) {
-  //     console.error('Error scheduling snooze notification:', error);
-  //   }
-  // };
 };
 
 export default useDailyNotification;
