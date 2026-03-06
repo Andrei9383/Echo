@@ -9,6 +9,7 @@ import { activities } from "@/db/schema";
 import { router } from "expo-router";
 import { insertActivity } from "@/activities/activities";
 import { activityCategories } from "@/constants/activities";
+import { scheduleActivityNotifications } from "@/hooks/useNotifications";
 
 export default function SheetScreen() {
   const [subcategory, setSubcategory] = useState<string>("");
@@ -65,6 +66,18 @@ export default function SheetScreen() {
                   }
                   onPress={() => {
                     insertActivity(subItem, new Date().toISOString());
+
+                    if (subItem === "Sleeping (Night)") {
+                      scheduleActivityNotifications(8 * 60); // 8 hours in minutes
+                    } else if (subItem === "Napping") {
+                      scheduleActivityNotifications(60); // 1 hour in minutes
+                    } else if (subItem === "Watching Movies / TV") {
+                      // TEST: 2 minute pause, then every 1 minute
+                      scheduleActivityNotifications(2, 1);
+                    } else {
+                      scheduleActivityNotifications(0); // 0 minutes pause, default 30 min interval
+                    }
+
                     setSubcategory("");
                     router.back();
                   }}
