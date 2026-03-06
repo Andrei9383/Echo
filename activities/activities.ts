@@ -36,30 +36,28 @@ export function getCountByDay(date: Date) {
 export function getStreak(date: Date, days: number = 3) {
   const db = createDb();
 
-  const start = new Date(date);
-
-  start.setDate(date.getDate() - 3);
-
   const result: StreakData[] = [];
 
-  while (start.getDate() != date.getDate()) {
+  for (let i = days - 1; i >= 0; i--) {
+    const start = new Date(date);
+    start.setDate(date.getDate() - i);
+
     const dayBegin = new Date(start);
-    dayBegin.setHours(0, 0);
+    dayBegin.setHours(0, 0, 0, 0);
     const dayEnd = new Date(start);
-    dayEnd.setHours(23, 59);
+    dayEnd.setHours(23, 59, 59, 999);
+
     const hasActivity = db.select().from(activities).where(
       and(
         gte(activities.timestamp, dayBegin.toISOString()),
-        lt(activities.timestamp, dayEnd.toISOString())
+        lte(activities.timestamp, dayEnd.toISOString())
       )
     ).all();
 
     result.push({
       day: start.getDay(),
-      activity: hasActivity.length != 0
-    })
-
-    start.setDate(start.getDate() + 1);
+      activity: hasActivity.length !== 0
+    });
   }
 
   console.log("getStreak: ", result);
