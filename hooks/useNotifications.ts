@@ -109,6 +109,38 @@ const useDailyNotification = () => {
   // };
 };
 
+export const scheduleActivityNotifications = async (pauseMinutes: number, intervalMinutes: number = 30) => {
+  try {
+    await Notifications.cancelAllScheduledNotificationsAsync();
+
+    if (pauseMinutes > 0) {
+      await Notifications.scheduleNotificationAsync({
+        content: { title: "Echo", body: "What are you up to now?", sound: true },
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+          seconds: pauseMinutes * 60
+        },
+      });
+    }
+
+    if (intervalMinutes > 0) {
+      const repeatSeconds = intervalMinutes * 60;
+      if (repeatSeconds >= 60) {
+        await Notifications.scheduleNotificationAsync({
+          content: { title: "Echo", body: "Time to log your activity!", sound: true },
+          trigger: {
+            type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+            seconds: repeatSeconds,
+            repeats: true
+          },
+        });
+      }
+    }
+  } catch (error) {
+    console.error('Error scheduling activity notification:', error);
+  }
+};
+
 export default useDailyNotification;
 
 

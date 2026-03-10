@@ -5,7 +5,6 @@ import { useColor } from '@/hooks/useColor';
 import { EchoMascot } from '@/components/echo-mascot';
 import {
     FONT_SIZE_2XL,
-    FONT_SIZE_SM,
     SPACING_LG,
 } from '@/theme/globals';
 import Animated, {
