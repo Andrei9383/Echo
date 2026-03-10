@@ -69,7 +69,6 @@ export default function HomeScreen() {
   );
 
   function testNotification() {
-    console.log("in test notification");
     Notifications.setNotificationHandler({
       handleNotification: async () => ({
         shouldPlaySound: true,
