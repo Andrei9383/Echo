@@ -28,8 +28,6 @@ export function getCountByDay(date: Date) {
     )
   ).all().length;
 
-  console.log("getCountByDay: ", result);
-
   return result;
 }
 
@@ -62,7 +60,6 @@ export function getStreak(date: Date, days: number = 3) {
     start.setDate(start.getDate() + 1);
   }
 
-  console.log("getStreak: ", result);
   return result;
 }
 
@@ -71,10 +68,8 @@ export function insertActivity(name: string, timestamp: string) {
 
   const activityAtDate = getActivityAtDate(new Date(timestamp));
 
-  console.log("insertActivity: ", activityAtDate);
-
   if (activityAtDate.length !== 0) {
-    console.log("couldn't insert");
+    // Activity already exists at this date
   } else {
     db.insert(activities)
       .values({
@@ -82,7 +77,6 @@ export function insertActivity(name: string, timestamp: string) {
         timestamp,
       })
       .run();
-    console.log("inserted successfully");
   }
 }
 
@@ -136,8 +130,6 @@ export function getActivitiesByDay(date: Date) {
   start.setHours(0, 0, 0);
   end.setHours(23, 59, 0);
 
-  console.log("getActivitiesByDay: ", start, end);
-
   const result: Activity[] = db
     .select()
     .from(activities)
@@ -179,10 +171,6 @@ export function getActivitiesByDay(date: Date) {
     }
     start.setMinutes(start.getMinutes() + 30);
   }
-
-  console.log("getActivitiesByDay: ", result);
-  console.log("2. getActivitiesByDay: ", allActivities);
-  console.log("3. getActivitiesByDayLength: ", allActivities.length);
 
   return allActivities;
 }

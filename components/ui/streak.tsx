@@ -36,7 +36,6 @@ export function StreakCounter({ streakData, style }: StreakCounterProps) {
   // const defaultDays = days || Array(7).fill(false).map((_, i) => i < count % 7 || count >= 7);
   const streak = streakData || getStreak(new Date());
   const dayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-  console.log("streak data in streak : ", streak);
 
   return (
     <View
