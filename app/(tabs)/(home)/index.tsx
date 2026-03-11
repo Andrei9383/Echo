@@ -1,7 +1,7 @@
 import { Text } from "@/components/ui/text";
 import { View } from "@/components/ui/view";
 import { useColor } from "@/hooks/useColor";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState, useCallback } from "react";
 import { ScrollView } from "@/components/ui/scroll-view";
 import { activityCategories } from "@/constants/activities";
 import { StreakCounter } from "@/components/ui/streak";
@@ -11,7 +11,6 @@ import {
   getCountByDay,
   getStreak,
 } from "@/activities/activities";
-import { Separator } from "@/components/ui/separator";
 import { StreakData } from "@/activities/activities";
 import { ProgressBar } from "@/components/ui/progress";
 import { CurrentActivityCard } from "@/components/current-activity-card";
@@ -19,8 +18,8 @@ import { DailyStats, type CategoryStat } from "@/components/daily-stats";
 import { ActivityTimeline } from "@/components/activity-timeline";
 import { GreetingHeader } from "@/components/greeting-header";
 import { type Activity } from "@/db/schema";
-import { useRouter } from "expo-router";
-import { SPACING_LG, SPACING_MD, CORNERS } from "@/theme/globals";
+import { useRouter, useFocusEffect } from "expo-router";
+import { SPACING_LG } from "@/theme/globals";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 export default function HomeScreen() {
@@ -68,15 +67,19 @@ export default function HomeScreen() {
       .sort((a, b) => b.count - a.count);
   }, [activityList]);
 
-  useEffect(() => {
-    const activity = getActivityAtDate(new Date())[0];
-    setCurrentActivity(activity);
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      const now = new Date();
+      const activity = getActivityAtDate(now)[0] ?? null;
+      setCurrentActivity(activity);
 
-  useEffect(() => {
-    const count = getCountByDay(new Date());
-    setProgress(count / 48);
-  }, []);
+      const count = getCountByDay(now);
+      setProgress(count / 48);
+
+      setActivityList(getActivitiesByDay(now));
+      setStreakData(getStreak(now));
+    }, [])
+  );
 
   return (
     <ScrollView

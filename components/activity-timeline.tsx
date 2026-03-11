@@ -1,30 +1,17 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { View, ViewStyle } from 'react-native';
 import { Text } from '@/components/ui/text';
 import { useColor } from '@/hooks/useColor';
 import {
     CORNERS,
-    CORNERS_SM,
-    BORDER_WIDTH,
     BORDER_WIDTH_SM,
-    SPACING_SM,
     SPACING_MD,
-    SPACING_LG,
-    SHADOW_SM,
-    FONT_SIZE_SM,
     FONT_SIZE_LG,
     FONT_SIZE_XS,
-    SPRING_BOUNCY,
-    SPRING_GENTLE,
+    SHADOW_SM,
 } from '@/theme/globals';
 import Animated, {
-    useAnimatedStyle,
-    useSharedValue,
-    withSpring,
-    withDelay,
-    withTiming,
     FadeInDown,
-    FadeInUp,
     SlideInLeft,
 } from 'react-native-reanimated';
 import { type Activity } from '@/db/schema';
@@ -112,7 +99,6 @@ export function ActivityTimeline({ activities, style }: ActivityTimelineProps) {
     const borderColor = useColor('border');
     const textColor = useColor('text');
     const mutedColor = useColor('textMuted');
-    const bg = useColor('background');
 
     const groups = groupActivitiesByPeriod(activities);
 

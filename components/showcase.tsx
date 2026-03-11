@@ -228,8 +228,15 @@ export default function ShowcaseScreen() {
             <View>
                 <Text variant="label" style={{ marginBottom: 12 }}>STREAK</Text>
                 <StreakCounter
-                    count={7}
-                    days={[true, true, true, true, true, true, true]}
+                    streakData={[
+                        { day: 1, activity: true },
+                        { day: 2, activity: true },
+                        { day: 3, activity: true },
+                        { day: 4, activity: true },
+                        { day: 5, activity: true },
+                        { day: 6, activity: true },
+                        { day: 7, activity: true },
+                    ]}
                 />
             </View>
 

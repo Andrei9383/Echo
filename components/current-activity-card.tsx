@@ -5,14 +5,11 @@ import { useColor } from '@/hooks/useColor';
 import {
     CORNERS,
     BORDER_WIDTH,
-    SHADOW_BUTTON,
     SPRING_BOUNCY,
     SPRING_RESPONSIVE,
     FONT_SIZE_SM,
     FONT_SIZE_LG,
-    SPACING_SM,
     SPACING_MD,
-    CORNERS_SM,
 } from '@/theme/globals';
 import Animated, {
     useAnimatedStyle,
