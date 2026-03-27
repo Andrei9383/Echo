@@ -1,13 +1,15 @@
 import React from 'react';
-import { View, ViewStyle } from 'react-native';
+import { View, ViewStyle, Pressable } from 'react-native';
 import { Text } from '@/components/ui/text';
 import { useColor } from '@/hooks/useColor';
 import {
     CORNERS,
     BORDER_WIDTH,
-    SHADOW_BUTTON,
     SPRING_BOUNCY,
     SPRING_RESPONSIVE,
+    FONT_SIZE_SM,
+    FONT_SIZE_LG,
+    SPACING_MD,
 } from '@/theme/globals';
 import Animated, {
     useAnimatedStyle,
@@ -18,15 +20,16 @@ import Animated, {
     withSequence,
 } from 'react-native-reanimated';
 import { useEffect } from 'react';
-import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
 /**
  * Echo Current Activity Card
- * 
- * A prominent, dynamic card for the top of the dashboard.
- * - State 1 (Active Activity): If an activity is logged for the current 30-minute slot.
- * - State 2 (No Activity): If empty, it displays an engaging prompt.
+ *
+ * A compact, cartoonish card for the dashboard.
+ * Duolingo-style with bold borders, 3D bottom shadow, and bouncy press animation.
+ *
+ * - Active: Shows current activity with pulsing emoji and category color
+ * - Empty: Shows a fun prompt to log an activity
  */
 
 interface CurrentActivityCardProps {
@@ -48,79 +51,175 @@ export function CurrentActivityCard({
     const borderColor = useColor('border');
     const textColor = useColor('text');
     const primaryColor = useColor('primary');
+    const mutedColor = useColor('muted');
 
-    const pulseScale = useSharedValue(1);
+    // Bouncy press animation (matches Button component)
+    const scale = useSharedValue(1);
+    const translateY = useSharedValue(0);
+
+    // Pulsing emoji when active
+    const emojiScale = useSharedValue(1);
 
     useEffect(() => {
         if (activityName) {
-            pulseScale.value = withRepeat(
+            emojiScale.value = withRepeat(
                 withSequence(
-                    withTiming(1.05, { duration: 1000 }),
-                    withTiming(1, { duration: 1000 })
+                    withTiming(1.2, { duration: 800 }),
+                    withTiming(1, { duration: 800 })
                 ),
                 -1,
                 true
             );
         } else {
-            pulseScale.value = 1;
+            emojiScale.value = 1;
         }
     }, [activityName]);
 
-    const animatedBadgeStyle = useAnimatedStyle(() => ({
-        transform: [{ scale: pulseScale.value }],
+    const handlePressIn = () => {
+        scale.value = withSpring(0.96, SPRING_RESPONSIVE);
+        translateY.value = withSpring(3, SPRING_RESPONSIVE);
+    };
+
+    const handlePressOut = () => {
+        scale.value = withSpring(1, SPRING_BOUNCY);
+        translateY.value = withSpring(0, SPRING_BOUNCY);
+    };
+
+    const animatedCardStyle = useAnimatedStyle(() => ({
+        transform: [
+            { scale: scale.value },
+            { translateY: translateY.value },
+        ],
+    }));
+
+    const animatedEmojiStyle = useAnimatedStyle(() => ({
+        transform: [{ scale: emojiScale.value }],
     }));
 
     const isActive = !!activityName;
-    const cardBorderColor = isActive && categoryColor ? categoryColor : borderColor;
-    const cardBgColor = isActive && categoryColor ? categoryColor + '18' : cardColor;
+    const accentColor = isActive && categoryColor ? categoryColor : primaryColor;
 
     return (
-        <View
-            style={[
-                {
-                    backgroundColor: cardBgColor,
-                    borderRadius: CORNERS + 8,
-                    borderWidth: BORDER_WIDTH + 1,
-                    borderColor: cardBorderColor,
-                    padding: 24,
-                    alignItems: 'center',
-                    borderCurve: 'continuous',
-                    ...SHADOW_BUTTON,
-                },
-                style,
-            ]}
+        <Pressable
+            onPress={onLogPress}
+            onPressIn={handlePressIn}
+            onPressOut={handlePressOut}
         >
-            {isActive ? (
-                <>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%', marginBottom: 16 }}>
-                        <Animated.View style={animatedBadgeStyle}>
-                            <Badge variant="level" style={{ backgroundColor: categoryColor }}>NOW ACTIVE</Badge>
-                        </Animated.View>
-                        <Text style={{ fontSize: 32 }}>{categoryEmoji}</Text>
-                    </View>
-                    <Text variant="display" style={{ color: categoryColor, textAlign: 'center', fontSize: 28, marginBottom: 8 }}>
-                        {activityName}
+            <Animated.View
+                style={[
+                    {
+                        backgroundColor: isActive ? accentColor + '15' : cardColor,
+                        borderRadius: CORNERS,
+                        borderWidth: BORDER_WIDTH,
+                        borderColor: isActive ? accentColor : borderColor,
+                        borderBottomWidth: BORDER_WIDTH + 3,
+                        borderBottomColor: isActive
+                            ? darkenColor(accentColor, 0.2)
+                            : darkenColor(borderColor, 0.1),
+                        paddingHorizontal: SPACING_MD,
+                        paddingVertical: 12,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 12,
+                        borderCurve: 'continuous',
+                    },
+                    animatedCardStyle,
+                    style,
+                ]}
+            >
+                {/* Emoji bubble */}
+                <Animated.View
+                    style={[
+                        {
+                            width: 44,
+                            height: 44,
+                            borderRadius: 22,
+                            backgroundColor: isActive ? accentColor + '25' : mutedColor,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            borderWidth: 2,
+                            borderColor: isActive ? accentColor : borderColor,
+                        },
+                        animatedEmojiStyle,
+                    ]}
+                >
+                    <Text style={{ fontSize: 22 }}>
+                        {isActive ? categoryEmoji || '⚡' : '👀'}
                     </Text>
-                    <Text style={{ textAlign: 'center', color: textColor, opacity: 0.8 }}>
-                        Keep up the focus!
-                    </Text>
-                </>
-            ) : (
-                <>
-                    <View style={{ alignItems: 'center', marginBottom: 20 }}>
-                        <Text style={{ fontSize: 48, marginBottom: 12 }}>👀</Text>
-                        <Text variant="display" style={{ textAlign: 'center', marginBottom: 8 }}>
-                            Nothing planned?
-                        </Text>
-                        <Text style={{ textAlign: 'center', color: textColor, opacity: 0.7 }}>
-                            Log what you're doing right now to keep your streak burning!
-                        </Text>
-                    </View>
-                    <Button variant="default" onPress={onLogPress} style={{ width: '100%' }}>
-                        Log Current Activity
-                    </Button>
-                </>
-            )}
-        </View>
+                </Animated.View>
+
+                {/* Text content */}
+                <View style={{ flex: 1 }}>
+                    {isActive ? (
+                        <>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 }}>
+                                <Text
+                                    bold
+                                    style={{
+                                        fontSize: FONT_SIZE_LG,
+                                        color: accentColor,
+                                    }}
+                                >
+                                    {activityName}
+                                </Text>
+                            </View>
+                            <Text
+                                style={{
+                                    fontSize: FONT_SIZE_SM,
+                                    color: textColor,
+                                    opacity: 0.6,
+                                }}
+                            >
+                                Keep going! 💪
+                            </Text>
+                        </>
+                    ) : (
+                        <>
+                            <Text
+                                bold
+                                style={{
+                                    fontSize: FONT_SIZE_LG,
+                                    color: textColor,
+                                    marginBottom: 2,
+                                }}
+                            >
+                                What are you up to?
+                            </Text>
+                            <Text
+                                style={{
+                                    fontSize: FONT_SIZE_SM,
+                                    color: textColor,
+                                    opacity: 0.6,
+                                }}
+                            >
+                                Tap to log your activity
+                            </Text>
+                        </>
+                    )}
+                </View>
+
+                {/* Right-side badge */}
+                {isActive && (
+                    <Badge
+                        variant="level"
+                        size="sm"
+                        style={{ backgroundColor: accentColor }}
+                    >
+                        NOW
+                    </Badge>
+                )}
+            </Animated.View>
+        </Pressable>
     );
+}
+
+// ─── Utility ────────────────────────────────────────────────
+function darkenColor(hex: string, amount: number): string {
+    const clean = hex.replace('#', '');
+    if (clean.length < 6) return hex;
+    const num = parseInt(clean.substring(0, 6), 16);
+    const r = Math.max(0, (num >> 16) - Math.round(255 * amount));
+    const g = Math.max(0, ((num >> 8) & 0x00ff) - Math.round(255 * amount));
+    const b = Math.max(0, (num & 0x0000ff) - Math.round(255 * amount));
+    return `#${(r << 16 | g << 8 | b).toString(16).padStart(6, '0')}`;
 }
